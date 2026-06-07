@@ -1,0 +1,116 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id          String   @id @default(uuid())
+  name        String
+  email       String   @unique
+  password    String
+  companyName String
+  logoUrl     String?
+
+  customers   Customer[]
+  materials   Material[]
+  quotations  Quotation[]
+
+  createdAt   DateTime @default(now())
+}
+
+model Customer {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+
+  name      String
+  phone     String?
+  email     String?
+  address   String?
+
+  quotations Quotation[]
+
+  createdAt DateTime @default(now())
+}
+
+model Material {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+
+  name      String   // 1x1 Box Bar
+  category  String?
+
+  variants  MaterialVariant[]
+
+  createdAt DateTime @default(now())
+}
+
+model Brand {
+  id        String   @id @default(uuid())
+  name      String   @unique
+
+  variants  MaterialVariant[]
+}
+
+model MaterialVariant {
+  id          String   @id @default(uuid())
+
+  materialId  String
+  material    Material @relation(fields: [materialId], references: [id])
+
+  brandId     String
+  brand       Brand    @relation(fields: [brandId], references: [id])
+
+  thickness   String   // "1.2mm"
+  unit        String   // kg, meter, piece
+
+  costPrice   Float
+  sellPrice   Float
+
+  quotationItems QuotationItem[]
+
+  createdAt   DateTime @default(now())
+}
+
+model Quotation {
+  id          String   @id @default(uuid())
+
+  quoteNo     String   @unique
+
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+
+  customerId  String
+  customer    Customer @relation(fields: [customerId], references: [id])
+
+  items       QuotationItem[]
+
+  totalCost   Float
+  totalPrice  Float
+  profit      Float
+
+  createdAt   DateTime @default(now())
+}
+
+model QuotationItem {
+  id          String   @id @default(uuid())
+
+  quotationId String
+  quotation   Quotation @relation(fields: [quotationId], references: [id])
+
+  variantId   String
+  variant     MaterialVariant @relation(fields: [variantId], references: [id])
+
+  quantity    Float
+
+  unitPrice   Float   // snapshot sell price
+  costPrice   Float   // snapshot cost price
+
+  totalPrice  Float
+  totalCost   Float
+  profit      Float
+}
